@@ -9,6 +9,8 @@ The paper compares three hybrid models that contain variational quantum circuits
 every circuit is replaced by a classical map of the same width. All circuits are simulated
 exactly (state vectors) in PyTorch on a GPU.
 
+![Graphical abstract. (a) Each hybrid model replaces one sub-layer of a Transformer or RWKV block (QKSAN: attention; QASA: feed-forward; QRWKV: channel mixing) with a variational quantum circuit, and is compared with a same-width classical surrogate and with its classical parent. (b) Test-perplexity differences: QASA and QRWKV stay within ±2% of both controls; QKSAN is up to 7.6% worse. (c) QKSAN's kernel entries concentrate towards 2^-n as qubits are added; simulated circuits make training slower than the surrogates; 64 measurement shots change perplexity by at most 2.1%.](docs/graphical_abstract.png)
+
 Everything for the paper lives in `qnlg/`. The other scripts in the repository root belong to the
 original submission and have been **superseded**; see [Legacy code](#legacy-code) below.
 
