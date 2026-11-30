@@ -1,7 +1,7 @@
 # Hybrid quantum–classical language models for text generation
 
-Code, data and logs for *"Hybrid Quantum–Classical Architectures for Natural Language
-Generation: A Controlled Multi-Model Benchmark"* (C.-S. Chen and E.-J. Kuo).
+Code, data and logs for *"Quantum-Enhanced Natural Language Generation: A Multi-Model
+Framework with Hybrid Quantum–Classical Architectures"* (C.-S. Chen and E.-J. Kuo).
 
 The paper compares three hybrid models that contain variational quantum circuits (VQCs),
 **QASA**, **QKSAN** and **QRWKV**, against classical language models (**MLP-LM**,
