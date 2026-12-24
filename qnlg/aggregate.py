@@ -89,7 +89,8 @@ def table_datasets(out):
 \\centering
 \\caption{{Corpora used in the revised experiments. Sentences are de-duplicated before splitting (except PTB, which uses its standard splits); ``Len'' is the mean number of word tokens per training sentence; ``Vocab'' counts training word types with frequency $\\ge 2$ (all types for PTB) plus four special tokens; ``Overlap'' is the number of test sentences that also occur in the training split.}}
 \\label{{tab:datasets}}
-\\small
+\\footnotesize
+\\setlength{{\\tabcolsep}}{{3.5pt}}
 \\begin{{tabular}}{{llrrrrrrr}}
 \\toprule
 Corpus & Source & Train & Valid & Test & Len & Max & Vocab & Overlap \\\\
@@ -203,23 +204,26 @@ def table_ablation(runs, out):
     table = defaultdict(dict)
     for (q, ds, ref, diff, rel), p in zip(keys, adj):
         star = "$^{*}$" if p < 0.05 else ""
-        table[(q, ref)][ds] = f"{diff:+.2f} ({rel:+.1f}\\%){star}"
+        table[(q, ref)][ds] = (f"{diff:+.2f}", f"({rel:+.1f}\\%){star}")
     lines = []
     for q, cs, parent in PAIRS:
         for ref, name in (("cs", f"{LABEL[q]} $-$ {LABEL[cs]}"), ("parent", f"{LABEL[q]} $-$ {LABEL[parent]}")):
-            lines.append(name + " & " + " & ".join(table[(q, ref)].get(ds, "--") for ds in DATASETS) + " \\\\")
+            # difference on one line, relative change below it: side by side, six corpora overrun the text width
+            cells = [table[(q, ref)].get(ds, ("--", "")) for ds in DATASETS]
+            lines.append(name + " & " + " & ".join(c[0] for c in cells) + " \\\\\n & "
+                         + " & ".join(c[1] for c in cells) + " \\\\")
     sig = sum(p < 0.05 for p in adj)
     write(os.path.join(out, "tables", "ablation.tex"), f"""\\begin{{table}}[t]
 \\centering
 \\caption{{Effect of the quantum circuit on test perplexity: difference in mean PPL between each hybrid model and (i) its classical surrogate (same architecture, every circuit replaced by a $\\tanh$-linear map of the same width) and (ii) its fully classical parent architecture. Negative values favour the hybrid model. $^{{*}}$: Welch $t$-test over seeds significant at $\\alpha=0.05$ after Holm--Bonferroni correction across all {len(adj)} comparisons ({sig} significant).}}
 \\label{{tab:ablation}}
-\\scriptsize
-\\setlength{{\\tabcolsep}}{{2.5pt}}
+\\footnotesize
+\\setlength{{\\tabcolsep}}{{2.8pt}}
 \\begin{{tabular}}{{l{'c' * len(DATASETS)}}}
 \\toprule
 Comparison & {" & ".join(DS_LABEL[d] for d in DATASETS)} \\\\
 \\midrule
-{chr(10).join(lines)}
+{("[2pt]" + chr(10)).join(lines)}
 \\bottomrule
 \\end{{tabular}}
 \\end{{table}}
@@ -372,21 +376,24 @@ def esc(s):
 
 
 def table_examples(runs, out, datasets=("short_stories", "haiku", "proverbs"), k=2):
+    # the k prompts of a corpus stand side by side: stacked, the table is taller than the page. The last column is
+    # ragged right, which redefines \\, hence \tabularnewline.
+    cell, end = " & \\raggedright ", " \\tabularnewline"
     blocks = []
     for ds in datasets:
         r0 = {m: [x for x in runs.get((ds, m, ""), []) if x["args"]["seed"] == 0] for m in MODELS}
         if not all(r0.values()):
             continue
-        ex = {m: r0[m][0]["examples"]["prompted"] for m in MODELS}
-        for i in range(k):
-            ref = ex["transformer"][i]
-            lines = [f"\\multicolumn{{2}}{{l}}{{\\textit{{{DS_LONG[ds]}}} --- prompt: ``{esc(ref['prompt'])}''; "
-                     f"reference: ``{esc(ref['reference'])}''}} \\\\"]
-            for m in MODELS:
-                assert ex[m][i]["prompt"] == ref["prompt"]
-                gen = esc(ex[m][i]["generated"]) or "\\textit{(empty)}"
-                lines.append(f"\\quad {LABEL[m]} & {gen} \\\\")
-            blocks.append("\n".join(lines))
+        ex = {m: r0[m][0]["examples"]["prompted"][:k] for m in MODELS}
+        refs = ex["transformer"]
+        lines = [f"\\textit{{{DS_LONG[ds]}}}" + "".join(
+            f"{cell}prompt: ``{esc(r['prompt'])}''; reference: ``{esc(r['reference'])}''" for r in refs) + end + "[2pt]"]
+        for m in MODELS:
+            assert [e["prompt"] for e in ex[m]] == [r["prompt"] for r in refs]
+            lines.append(f"\\quad {LABEL[m]}" + "".join(
+                cell + (esc(e["generated"]) or "\\textit{(empty)}") for e in ex[m]) + end)
+        blocks.append("\n".join(lines))
+    col = f"p{{{0.8 / k:.2f}\\linewidth}}"
     sep = "\n\\midrule\n"
     body = sep.join(blocks)
     write(os.path.join(out, "tables", "examples.tex"), f"""\\begin{{table}}[t]
@@ -394,7 +401,8 @@ def table_examples(runs, out, datasets=("short_stories", "haiku", "proverbs"), k
 \\caption{{Greedy continuations of the same two-word test prompts by every model (seed 0), copied verbatim from the evaluation logs that produce Tables~\\ref{{tab:ppl}}, \\ref{{tab:bleu2}} and~\\ref{{tab:full}}. \\texttt{{<unk>}} marks out-of-vocabulary words.}}
 \\label{{tab:examples}}
 \\scriptsize
-\\begin{{tabular}}{{lp{{0.72\\linewidth}}}}
+\\setlength{{\\tabcolsep}}{{4pt}}
+\\begin{{tabular}}{{l{col * k}}}
 \\toprule
 {body}
 \\bottomrule
